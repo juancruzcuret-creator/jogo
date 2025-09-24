@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Among Us Futbolistas</title>
+
+<!-- PWA y iOS -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1e88e5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png">
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 20px;
+  background-color: #1a1a1a;
+  color: #fff;
+  transition: background-color 0.5s;
+}
+h2, h3 { margin-bottom: 15px; }
+input { font-size: 16px; padding: 5px; margin: 5px; border-radius: 5px; border: none; }
+button { font-size: 16px; padding: 12px 20px; margin: 10px; cursor: pointer; border: none; border-radius: 8px; transition: transform 0.2s; }
+button:hover { transform: scale(1.05); }
+.player-button { display: block; width: 80%; margin: 10px auto; background-color: #444; color: #fff; }
+.hidden { display: none; }
+</style>
+</head>
+<body>
+
+<h2>Among Us - Futbolistas</h2>
+
+<div id="step1">
+  <label>Cantidad de jugadores:</label>
+  <input type="number" id="numPlayers" min="2">
+  <br>
+  <button onclick="createPlayerInputs()">Continuar</button>
+</div>
+
+<div id="step2" class="hidden">
+  <h3>Ingrese nombres de los jugadores</h3>
+  <div id="playerInputs"></div>
+  <button onclick="assignRoles()">Finalizar nombres</button>
+</div>
+
+<div id="step3" class="hidden">
+  <h3 id="playerLabel">Jugador actual</h3>
+  <button onclick="revealRole()">Ver mi rol</button>
+  <p id="currentRole"></p>
+  <button id="nextPlayerBtn" onclick="nextPlayer()" class="hidden">Siguiente jugador</button>
+</div>
+
+<div id="step4" class="hidden">
+  <h3>¡Hora de votar!</h3>
+  <p>Elige quién crees que es el impostor:</p>
+  <div id="voteButtons"></div>
+</div>
+
+<script>
+const futbolistas = [
+  "Enzo Fernández","Thiago Almada","Julián Álvarez","Carlos Tevez","Lisandro Martínez",
+  "Juan Román Riquelme","Darío Benedetto","Agustín Rossi","Franco Armani","Lucas Pratto",
+  "Cristian Pavón","Leandro Paredes","Maxi Rodríguez","Paulo Dybala (Vélez)",
+  "Mohamed Salah","Kevin De Bruyne","Harry Kane","Erling Haaland","Son Heung-min",
+  "Virgil van Dijk","Trent Alexander-Arnold","Phil Foden","Bruno Fernandes","Marcus Rashford",
+  "Lionel Messi","Karim Benzema","Robert Lewandowski","Jordi Alba","Ferran Torres"
+];
+
+let players = [];
+let roles = {};
+let impostor = "";
+let commonPlayer = "";
+let currentIndex = 0;
+
+function createPlayerInputs() {
+  const num = parseInt(document.getElementById('numPlayers').value);
+  if (isNaN(num) || num < 2) { alert("Ingrese al menos 2 jugadores"); return; }
+  const container = document.getElementById('playerInputs');
+  container.innerHTML = "";
+  for (let i = 0; i < num; i++) {
+    const input = document.createElement('input');
+    input.id = "player" + i;
+    input.placeholder = `Nombre del Jugador ${i+1}`;
+    container.appendChild(input);
+    container.appendChild(document.createElement('br'));
+  }
+  document.getElementById('step1').classList.add('hidden');
+  document.getElementById('step2').classList.remove('hidden');
+}
+
+function assignRoles() {
+  const num = document.getElementById('playerInputs').children.length / 2;
+  players = [];
+  for (let i = 0; i < num; i++) {
+    const name = document.getElementById("player" + i).value.trim();
+    if (!name) { alert("Todos los jugadores deben tener un nombre"); return; }
+    players.push(name);
+  }
+  impostor = players[Math.floor(Math.random() * players.length)];
+  commonPlayer = futbolistas[Math.floor(Math.random() * futbolistas.length)];
+  roles = {};
+  players.forEach(p => {
+    roles[p] = (p === impostor) ? "Impostor" : "Tripulante - " + commonPlayer;
+  });
+  currentIndex = 0;
+  showPlayer();
+  document.getElementById('step2').classList.add('hidden');
+  document.getElementById('step3').classList.remove('hidden');
+}
+
+function showPlayer() {
+  document.getElementById('playerLabel').textContent = `Jugador actual: ${players[currentIndex]}`;
+  document.getElementById('currentRole').textContent = "";
+  document.getElementById('nextPlayerBtn').classList.add('hidden');
+  document.body.style.backgroundColor = "#1a1a1a";
+}
+
+function revealRole() {
+  const player = players[currentIndex];
+  document.getElementById('currentRole').textContent = "Tu rol: " + roles[player];
+  document.getElementById('nextPlayerBtn').classList.remove('hidden');
+  document.body.style.backgroundColor = (roles[player]==="Impostor") ? "#b71c1c" : "#1e88e5";
+}
+
+function nextPlayer() {
+  currentIndex++;
+  if(currentIndex < players.length){
+    showPlayer();
+  } else {
+    startVoting();
+  }
+}
+
+function startVoting() {
+  document.getElementById('step3').classList.add('hidden');
+  document.getElementById('step4').classList.remove('hidden');
+  const container = document.getElementById('voteButtons');
+  container.innerHTML = "";
+  players.forEach(p => {
+    const btn = document.createElement('button');
+    btn.textContent = p;
+    btn.className = "player-button";
+    btn.onclick = () => finalizeVote(p);
+    container.appendChild(btn);
+  });
+}
+
+function finalizeVote(voted) {
+  let message = (voted===impostor) ? 
+    `✅ ${voted} era el impostor. ¡Ganaron los tripulantes!` : 
+    `❌ ${voted} fue eliminado... pero no era el impostor.\nEl impostor era ${impostor}.`;
+  let rolesText = "";
+  players.forEach(p=>rolesText+=p+": "+roles[p]+"\n");
+  alert(message + "\n\nRoles:\n" + rolesText);
+  location.reload();
+}
+</script>
+</body>
+</html>
+
+
+
